@@ -70,7 +70,8 @@ export function generateDemoData() {
     c.messages.map(m => ({
       ...m,
       address: c.address,
-      threadId: c.address
+      threadId: c.address,
+      name: c.name
     }))
   ))
 }

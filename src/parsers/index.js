@@ -69,6 +69,14 @@ function normalizeMessage(msg) {
 
 export function groupConversations(messages) {
   const convMap = new Map()
+  const nameMap = new Map()
+  
+  messages.forEach(msg => {
+    const key = msg.address || msg.threadId || 'unknown'
+    if (msg.name && !nameMap.has(key)) {
+      nameMap.set(key, msg.name)
+    }
+  })
   
   messages.sort((a, b) => a.date - b.date)
   
@@ -78,7 +86,7 @@ export function groupConversations(messages) {
       convMap.set(key, {
         id: key,
         address: key,
-        name: guessName(key),
+        name: nameMap.get(key) || guessName(key),
         messages: [],
         startTime: msg.date,
         endTime: msg.date

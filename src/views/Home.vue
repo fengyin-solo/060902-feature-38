@@ -83,7 +83,25 @@
         >
           <div class="rank-badge">#{{ idx + 1 }}</div>
           <div class="conv-header">
-            <h4>{{ item.conversation.name }}</h4>
+            <div class="name-wrapper" @click.stop>
+              <h4 v-if="!editingName[item.conversation.id]" class="contact-name">
+                {{ item.conversation.name }}
+                <button class="edit-name-btn" @click.stop="startEditName(item, $event)" title="修改昵称">✏️</button>
+              </h4>
+              <div v-else class="name-edit-row">
+                <input
+                  ref="el => setNameInputRef(item.conversation.id, el)"
+                  v-model="editingNameInput[item.conversation.id]"
+                  class="name-edit-input"
+                  type="text"
+                  maxlength="20"
+                  @keyup.enter="saveEditName(item)"
+                  @keyup.esc="cancelEditName(item)"
+                  @blur="saveEditName(item)"
+                  @click.stop
+                />
+              </div>
+            </div>
             <div class="love-score">
               <span class="score-label">情书指数</span>
               <span class="score-value">{{ item.loveScore }}</span>
@@ -123,7 +141,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { store } from '@/store'
 import { parseSmsFile, generateDemoData } from '@/parsers'
@@ -132,6 +150,8 @@ import { findLoveLetters } from '@/detectors'
 const router = useRouter()
 const fileInput = ref(null)
 const isDragging = ref(false)
+const editingName = reactive({})
+const editingNameInput = reactive({})
 
 function triggerFileInput() {
   fileInput.value.click()
@@ -217,6 +237,40 @@ function getTagClass(tag) {
   if (tag.includes('撒娇') || tag.includes('可爱') || tag.includes('叠字')) return 'tag-cute'
   if (tag.includes('高频') || tag.includes('秒回') || tag.includes('互动')) return 'tag-freq'
   return 'tag'
+}
+
+function setNameInputRef(id, el) {
+  if (el && !el.dataset.focused) {
+    el.dataset.focused = 'true'
+    setTimeout(() => {
+      el.focus()
+      el.select()
+    }, 0)
+  }
+}
+
+function startEditName(item, event) {
+  event.preventDefault()
+  event.stopPropagation()
+  editingName[item.conversation.id] = true
+  editingNameInput[item.conversation.id] = item.conversation.name
+}
+
+function saveEditName(item) {
+  const id = item.conversation.id
+  if (!editingName[id]) return
+  const newName = (editingNameInput[id] || '').trim()
+  if (newName && newName !== item.conversation.name) {
+    store.updateConversationName(id, newName)
+  }
+  editingName[id] = false
+  delete editingNameInput[id]
+}
+
+function cancelEditName(item) {
+  const id = item.conversation.id
+  editingName[id] = false
+  delete editingNameInput[id]
 }
 </script>
 
@@ -383,8 +437,60 @@ function getTagClass(tag) {
   margin-bottom: 1rem;
 }
 
-.conv-header h4 {
+.name-wrapper {
+  display: flex;
+  align-items: center;
+}
+
+.contact-name {
   font-size: 1.2rem;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.edit-name-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+  opacity: 0;
+  transition: all 0.2s;
+}
+
+.contact-name:hover .edit-name-btn {
+  opacity: 1;
+  background: var(--bg-light);
+}
+
+.edit-name-btn:hover {
+  background: var(--love-pink) !important;
+  transform: scale(1.1);
+}
+
+.name-edit-row {
+  display: flex;
+  align-items: center;
+}
+
+.name-edit-input {
+  font-size: 1.2rem;
+  font-weight: bold;
+  padding: 0.3rem 0.5rem;
+  border: 2px solid var(--love-pink);
+  border-radius: 8px;
+  outline: none;
+  background: white;
+  font-family: inherit;
+  color: var(--text-dark);
+  box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1);
+}
+
+.name-edit-input:focus {
+  border-color: var(--love-red);
 }
 
 .love-score {

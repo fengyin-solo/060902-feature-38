@@ -32,6 +32,19 @@ export const store = reactive({
     this.error = err
   },
 
+  updateConversationName(conversationId, newName) {
+    const conv = this.conversations.find(c => c.id === conversationId)
+    if (conv) {
+      const oldName = conv.name
+      conv.name = newName
+      this.anonymousPosts.forEach(post => {
+        if (post.originalConversation === oldName) {
+          post.originalConversation = newName
+        }
+      })
+    }
+  },
+
   clearAll() {
     this.conversations = []
     this.selectedConversation = null

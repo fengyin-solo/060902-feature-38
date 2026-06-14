@@ -77,7 +77,25 @@
           :style="getGroupStyle(letter)"
         >
           <div class="group-title">
-            <h3>{{ letter.conversation.name }}</h3>
+            <div class="name-wrapper" @click.stop>
+              <h3 v-if="!wallEditingName[letter.conversation.id]" class="wall-contact-name">
+                {{ letter.conversation.name }}
+                <button class="wall-edit-name-btn" @click.stop="wallStartEditName(letter)" title="修改昵称">✏️</button>
+              </h3>
+              <div v-else class="wall-name-edit-row">
+                <input
+                  ref="el => wallSetNameInputRef(letter.conversation.id, el)"
+                  v-model="wallEditingNameInput[letter.conversation.id]"
+                  class="wall-name-edit-input"
+                  type="text"
+                  maxlength="20"
+                  @keyup.enter="wallSaveEditName(letter)"
+                  @keyup.esc="wallCancelEditName(letter)"
+                  @blur="wallSaveEditName(letter)"
+                  @click.stop
+                />
+              </div>
+            </div>
             <span class="group-score">情书指数 {{ letter.loveScore }}</span>
           </div>
 
@@ -209,7 +227,7 @@
   </div>
 </template>
 
-<script setup>import { ref, computed, onMounted, nextTick } from 'vue';
+<script setup>import { ref, reactive, computed, onMounted, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { store } from '@/store';
 const router = useRouter();
@@ -227,6 +245,8 @@ const hangUpOptions = ref({
  anonymous: true
 });
 const messageRefs = ref({});
+const wallEditingName = reactive({});
+const wallEditingNameInput = reactive({});
 const displayModes = [
  { value: 'all', label: '全部' },
  { value: 'love', label: '💖 情书模式' },
@@ -380,6 +400,35 @@ function getTagClass(tag) {
  return 'tag-freq';
  return 'tag';
 }
+function wallSetNameInputRef(id, el) {
+ if (el && !el.dataset.focused) {
+ el.dataset.focused = 'true';
+ setTimeout(() => {
+ el.focus();
+ el.select();
+ }, 0);
+ }
+}
+function wallStartEditName(letter) {
+ wallEditingName[letter.conversation.id] = true;
+ wallEditingNameInput[letter.conversation.id] = letter.conversation.name;
+}
+function wallSaveEditName(letter) {
+ const id = letter.conversation.id;
+ if (!wallEditingName[id])
+ return;
+ const newName = (wallEditingNameInput[id] || '').trim();
+ if (newName && newName !== letter.conversation.name) {
+ store.updateConversationName(id, newName);
+ }
+ wallEditingName[id] = false;
+ delete wallEditingNameInput[id];
+}
+function wallCancelEditName(letter) {
+ const id = letter.conversation.id;
+ wallEditingName[id] = false;
+ delete wallEditingNameInput[id];
+}
 onMounted(() => {
  nextTick(() => {
  const container = wallCanvas.value;
@@ -491,8 +540,60 @@ onMounted(() => {
   border-bottom: 2px dashed var(--border);
 }
 
-.group-title h3 {
+.group-title .name-wrapper {
+  display: flex;
+  align-items: center;
+}
+
+.wall-contact-name {
   color: var(--text-dark);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wall-edit-name-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+  opacity: 0;
+  transition: all 0.2s;
+}
+
+.wall-contact-name:hover .wall-edit-name-btn {
+  opacity: 1;
+  background: var(--bg-light);
+}
+
+.wall-edit-name-btn:hover {
+  background: var(--love-pink) !important;
+  transform: scale(1.1);
+}
+
+.wall-name-edit-row {
+  display: flex;
+  align-items: center;
+}
+
+.wall-name-edit-input {
+  font-size: 1.17rem;
+  font-weight: bold;
+  padding: 0.3rem 0.5rem;
+  border: 2px solid var(--love-pink);
+  border-radius: 8px;
+  outline: none;
+  background: white;
+  font-family: inherit;
+  color: var(--text-dark);
+  box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1);
+}
+
+.wall-name-edit-input:focus {
+  border-color: var(--love-red);
 }
 
 .group-score {
